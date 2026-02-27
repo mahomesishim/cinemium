@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Root CSS variables for accent colors – used throughout the app */
+:root {
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+}
+
+/* Animations */
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInDown {
+  from {
+    transform: translate(-50%, -100%);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes rainbowShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Use rgba colors instead of 8‑digit hex to keep PostCSS happy */
+@keyframes rainbowGlow {
+  0% {
+    filter: drop-shadow(0 0 6px rgba(255, 0, 0, 1)) drop-shadow(0 0 12px rgba(255, 0, 0, 0.25));
+  }
+  16% {
+    filter: drop-shadow(0 0 6px rgba(255, 136, 0, 1)) drop-shadow(0 0 12px rgba(255, 136, 0, 0.25));
+  }
+  33% {
+    filter: drop-shadow(0 0 6px rgba(255, 255, 0, 1)) drop-shadow(0 0 12px rgba(255, 255, 0, 0.25));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(0, 255, 0, 1)) drop-shadow(0 0 12px rgba(0, 255, 0, 0.25));
+  }
+  66% {
+    filter: drop-shadow(0 0 6px rgba(0, 136, 255, 1)) drop-shadow(0 0 12px rgba(0, 136, 255, 0.25));
+  }
+  83% {
+    filter: drop-shadow(0 0 6px rgba(170, 0, 255, 1)) drop-shadow(0 0 12px rgba(170, 0, 255, 0.25));
+  }
+  100% {
+    filter: drop-shadow(0 0 6px rgba(255, 0, 0, 1)) drop-shadow(0 0 12px rgba(255, 0, 0, 0.25));
+  }
+}
+
+.rainbow-text {
+  background: linear-gradient(
+    90deg,
+    #ff0000, #ff8800, #ffff00, #00ff00,
+    #0088ff, #aa00ff, #ff0000,
+    #ff8800, #ffff00, #00ff00,
+    #0088ff, #aa00ff, #ff0000
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: rainbowShift 3s linear infinite, rainbowGlow 4s linear infinite;
+}
+
+/* Small scale‑in animation used by a few components */
+@keyframes scaleIn {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
