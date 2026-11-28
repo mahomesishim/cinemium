@@ -31,7 +31,7 @@ jobs:
       BASE_PATH: /cinemium/
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q cinemium-source-v2.zip -d app
+      - run: unzip -q cinemium-source-v4.zip -d app
       - uses: actions/setup-node@v4
         with:
           node-version: 22
