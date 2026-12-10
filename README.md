@@ -6,13 +6,13 @@ GitHub Pages hosts the frontend. Firebase Authentication handles accounts, and C
 
 ## Source and deployment
 
-The standalone app is in [cinemium-source-v6.zip](cinemium-source-v6.zip). The [Pages workflow](.github/workflows/pages.yml) extracts that archive, checks TypeScript, builds it, and deploys it on pushes to `main`. Older files at the repository root are from a previous version and are not used by Pages.
+The standalone app is in [cinemium-source-v7.zip](cinemium-source-v7.zip). The [Pages workflow](.github/workflows/pages.yml) extracts that archive, checks TypeScript, builds it, and deploys it on pushes to `main`. Older files at the repository root are from a previous version and are not used by Pages.
 
 For local development, extract the archive, run `npm ci`, copy `.env.example` to `.env.local`, enter the Firebase web app configuration, and run `npm run dev`. The `VITE_FIREBASE_*` values are public web configuration. Never commit service account credentials.
 
 ## Accounts and permissions
 
-New accounts register with a real email address and password. An existing username-only account can sign in with its username, then add a recovery email in Settings. Firebase requires the current password to confirm the email change. After opening the verification link, the new email becomes the sign-in and recovery address.
+New accounts register with a real email address and password. Registration sends a verification email, and Settings can resend it or check verification status. An existing username-only account can sign in with its username, then add a recovery email in Settings. Firebase requires the current password to confirm the email change. After opening the verification link, the new email becomes the sign-in and recovery address.
 
 On refresh, the “Who’s watching?” screen displays the signed-in person’s Firestore profile. New accounts start as guests. Firestore rules permit catalog edits only when `users/{uid}` has `role: "admin"` or `role: "owner"`; clients cannot grant themselves either role.
 
