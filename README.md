@@ -6,7 +6,7 @@ GitHub Pages hosts the frontend. Firebase Authentication handles accounts, and C
 
 ## Source and deployment
 
-The standalone app is in [cinemium-source-v7.zip](cinemium-source-v7.zip). The [Pages workflow](.github/workflows/pages.yml) extracts that archive, checks TypeScript, builds it, and deploys it on pushes to `main`. Older files at the repository root are from a previous version and are not used by Pages.
+The standalone app is in [cinemium-source-v8.zip](cinemium-source-v8.zip). The [Pages workflow](.github/workflows/pages.yml) extracts that archive, checks TypeScript, builds it, and deploys it on pushes to `main`. Older files at the repository root are from a previous version and are not used by Pages.
 
 For local development, extract the archive, run `npm ci`, copy `.env.example` to `.env.local`, enter the Firebase web app configuration, and run `npm run dev`. The `VITE_FIREBASE_*` values are public web configuration. Never commit service account credentials.
 
@@ -20,4 +20,4 @@ On refresh, the “Who’s watching?” screen displays the signed-in person’s
 
 Cloud Storage is not provisioned because it requires Firebase’s Blaze pay as you go plan. The owner chose to keep Cinemium without media uploads for now. Catalog entries can use external artwork and video URLs.
 
-The previous catalog and media lived in browser IndexedDB on the old site’s origin, so they did not transfer automatically. Some social and profile features still use browser local storage. TMDB auto-fill requires a server endpoint; manual title entry works on GitHub Pages.
+The previous catalog and media lived in browser IndexedDB on the old site’s origin, so they did not transfer automatically. Some social and profile features still use browser local storage. TMDB auto-fill reads an admin-only API key from Firestore and calls TMDB from the signed-in administrator's browser. The key is not included in the public source archive or JavaScript build. Manual title entry also works on GitHub Pages.
