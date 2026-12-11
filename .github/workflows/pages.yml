@@ -29,7 +29,11 @@ jobs:
       BASE_PATH: /cinemium/
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q cinemium-source-v8.zip -d app
+      - run: unzip -q cinemium-source-v9.zip -d app
+      - run: |
+          cp src/config/embedPlayer.ts app/src/config/embedPlayer.ts
+          cp src/components/feature/VideoEmbedPlayer.tsx app/src/components/feature/VideoEmbedPlayer.tsx
+          cp src/pages/player/page.tsx app/src/pages/player/page.tsx
       - uses: actions/setup-node@v4
         with:
           node-version: 22
