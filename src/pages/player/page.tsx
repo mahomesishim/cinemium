@@ -21,6 +21,7 @@ import {
 import { getCurrentAccount } from '../../utils/accountStorage';
 import ShareClipModal from './components/ShareClipModal';
 import RecommendModal from './components/RecommendModal';
+import VideoEmbedPlayer from '../../components/feature/VideoEmbedPlayer';
 
 interface SubtitleCue {
   startTime: number;
@@ -228,6 +229,7 @@ const PlayerPage = () => {
   // CineSrc
   const [isCineSrc, setIsCineSrc] = useState(false);
   const [cineSrcUrl, setCineSrcUrl] = useState('');
+  const [isDemoEmbed, setIsDemoEmbed] = useState(false);
 
   // Subtitles
   const [subtitles, setSubtitles] = useState<SubtitleCue[]>([]);
@@ -235,10 +237,10 @@ const PlayerPage = () => {
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const saveProgressTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saveProgressTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasLoadedProgressRef = useRef(false);
-  const uraniumIntervalRef = useRef<ReturnType<typeof setInterval>>();
+  const uraniumIntervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const accountIdRef = useRef<string>('');
 
   // ── Load episode covers ────────────────────────────────────────────────────
@@ -279,8 +281,9 @@ const PlayerPage = () => {
         if (data.type === 'movie') {
           const movie = data as import('../../types/content').Movie;
           rawVideoUrl = movie.videoUrl ?? '';
-          // Only treat as CineSrc if explicitly flagged — never guess
-          isCine = movie.videoSource === 'cinesrc';
+          // Playback is only enabled for media supplied by the owner (upload or
+          // authorized URL). Legacy external-source records are not embedded.
+          isCine = false;
         } else {
           const tv = data as TVShow;
           const firstSeason = tv.seasons?.[0];
@@ -288,10 +291,20 @@ const PlayerPage = () => {
           setSelectedSeason(firstSeason?.seasonNumber ?? 1);
           setSelectedEpisode(firstEp);
           rawVideoUrl = firstEp?.videoUrl ?? '';
-          isCine = firstEp?.videoSource === 'cinesrc';
+          isCine = false;
         }
 
-        if (isCine) {
+        // New imports explicitly select the demo source. Older TMDB imports
+        // are upgraded here too, so clicking a saved title opens the current
+        // configurable player instead of a missing legacy source.
+        const isDemo = data.type === 'movie'
+          ? ((data as import('../../types/content').Movie).videoSource === 'embed' || (data as import('../../types/content').Movie).videoSource === 'cinesrc' || !rawVideoUrl)
+          : ((data as TVShow).seasons?.[0]?.episodes?.[0]?.videoSource === 'embed' || (data as TVShow).seasons?.[0]?.episodes?.[0]?.videoSource === 'cinesrc' || !rawVideoUrl);
+        setIsDemoEmbed(isDemo);
+
+        if (isDemo) {
+          setResolvedVideoUrl('');
+        } else if (isCine) {
           setIsCineSrc(true);
           setCineSrcUrl(rawVideoUrl);
           setResolvedVideoUrl('');
@@ -324,8 +337,8 @@ const PlayerPage = () => {
         const account = getCurrentAccount();
         if (account) {
           accountIdRef.current = account.id;
-          setIsLikedContent(isLiked(account.id, data.id));
-          setIsInWatchlistContent(isInWatchlist(account.id, data.id));
+          setIsLikedContent(isLiked(data.id));
+          setIsInWatchlistContent(isInWatchlist(data.id));
 
           const bal = getUraniumBalance(account.id);
           setUraniumBalance(bal.balance);
@@ -364,10 +377,11 @@ const PlayerPage = () => {
     setDuration(0);
 
     const rawUrl = episode.videoUrl ?? '';
-    if (episode.videoSource === 'cinesrc') {
-      setIsCineSrc(true);
-      setCineSrcUrl(rawUrl);
+    const useDemo = episode.videoSource === 'embed' || (episode.videoSource === 'cinesrc' && Boolean(episode.tmdbId || content?.tmdbId));
+    setIsDemoEmbed(useDemo);
+    if (useDemo) {
       setResolvedVideoUrl('');
+      setIsCineSrc(false);
     } else {
       setIsCineSrc(false);
       if (rawUrl.startsWith('idb://')) {
@@ -525,13 +539,13 @@ const PlayerPage = () => {
   // ── Like / Watchlist ───────────────────────────────────────────────────────
   const handleToggleLike = () => {
     if (!content || !accountIdRef.current) return;
-    toggleLiked(accountIdRef.current, content.id);
+    toggleLiked(content.id);
     setIsLikedContent((prev) => !prev);
   };
 
   const handleToggleWatchlist = () => {
     if (!content || !accountIdRef.current) return;
-    toggleWatchlist(accountIdRef.current, content.id);
+    toggleWatchlist(content.id);
     setIsInWatchlistContent((prev) => !prev);
   };
 
@@ -581,7 +595,7 @@ const PlayerPage = () => {
     );
   }
 
-  if (!isCineSrc && !resolvedVideoUrl) {
+  if (!isDemoEmbed && !isCineSrc && !resolvedVideoUrl) {
     return (
       <div className="fixed inset-0 bg-black flex items-center justify-center">
         <div className="flex flex-col items-center gap-6 text-center px-8">
@@ -683,7 +697,13 @@ const PlayerPage = () => {
       </div>
 
       {/* ── Video / CineSrc ── */}
-      {isCineSrc ? (
+      {isDemoEmbed && content ? (
+        <VideoEmbedPlayer
+          mediaType={content.type === 'movie' ? 'movie' : 'tv'}
+          tmdbId={selectedEpisode?.tmdbId || content.tmdbId || ''}
+          spec={content.type === 'tvshow' ? { season: selectedSeason, episode: selectedEpisode?.episodeNumber } : undefined}
+        />
+      ) : isCineSrc ? (
         <iframe
           src={cineSrcUrl}
           className="w-full h-full border-0"
@@ -714,7 +734,7 @@ const PlayerPage = () => {
       )}
 
       {/* ── Bottom controls ── */}
-      {!isCineSrc && (
+      {!isDemoEmbed && !isCineSrc && (
         <div
           className={`absolute bottom-0 left-0 right-0 z-20 px-6 pb-6 pt-16 bg-gradient-to-t from-black/90 to-transparent transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
         >
